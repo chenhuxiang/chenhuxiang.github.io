@@ -46,6 +46,15 @@
   .msg.ok{background:#E9F7EF;color:var(--ok)}
   .qr-area{text-align:center;padding:12px}
   .qr-area svg{max-width:100%;width:340px;height:auto}
+  /* 点二维码全屏显示：屏幕上的码越大，手机相机每格采样点越多，密code 才扫得动 */
+  .qr-area #qrcode{cursor:zoom-in}
+  .qr-info{margin-top:8px;font-size:13px;color:var(--sub)}
+  .qr-info b{color:var(--warn)}
+  .qr-overlay{position:fixed;inset:0;background:#fff;z-index:999;display:flex;
+    flex-direction:column;align-items:center;justify-content:center;padding:16px}
+  .qr-overlay-inner{width:min(92vw,86vh);height:min(92vw,86vh)}
+  .qr-overlay-inner svg{width:100%;height:100%;display:block}
+  .qr-overlay-tip{margin-top:14px;font-size:14px;color:var(--sub)}
   .payload-box{margin-top:14px}
   .payload-box label{display:block;font-size:13px;color:var(--sub);margin-bottom:5px}
   .payload-box input{width:100%;border:1px solid var(--border);border-radius:8px;
@@ -104,12 +113,19 @@
     <div class="msg err" id="genErr"></div>
     <div class="qr-area hidden" id="qrArea">
       <div id="qrcode"></div>
+      <div class="qr-info" id="qrInfo"></div>
       <div class="payload-box">
-        <label>二维码内容（LG1 编码，可复制用于排查）</label>
+        <label>二维码内容（LG1 编码：可在 APP「导入 → 扫码导入 → 粘贴编码内容」里直接粘贴，不必扫码）</label>
         <input id="payload" readonly>
         <button class="btn-ghost" id="btnCopy" style="margin-top:8px">复制编码内容</button>
       </div>
     </div>
+  </div>
+
+  <!-- 全屏二维码：手机上扫屏幕时，码越大越容易识别 -->
+  <div class="qr-overlay hidden" id="qrOverlay">
+    <div class="qr-overlay-inner" id="qrOverlayInner"></div>
+    <div class="qr-overlay-tip">点击任意处关闭（按 Esc 也可以）</div>
   </div>
 
   <div class="card">
@@ -117,8 +133,9 @@
     <div class="tips">
       <ol>
         <li>在上方粘贴词库，格式为 <code>英文:中文&amp;英文:中文</code>，每个词条一行或用 <code>&amp;</code> 分隔。</li>
+        <li>只背单词、不需要释义时，<b>中文可以省略</b>——直接一行一个英文（如 <code>apple</code>）即可。</li>
         <li>点击「解析词库」，核对有效条数、本批重复数、错误数。</li>
-        <li>点击「生成二维码」，用 APP 扫码导入，确认后入库。</li>
+        <li>点击「生成二维码」，用 APP 扫码导入，确认后入库。<b>码比较密时（词条多）点一下二维码全屏显示再扫，识别率会高很多</b>。</li>
         <li>单次最多 2000 字符；词库较大时分多次生成、多次扫码导入。注意：APP 只在本批内判重，不与已有词库比对，跨批次导入同一单词会各自保留（不同单元释义不同属正常情况）。</li>
       </ol>
     </div>
@@ -2443,6 +2460,7 @@ var qrcode = function() {
   var btnParse = $("btnParse"), btnGen = $("btnGen"), stat = $("stat");
   var previewTable = $("previewTable"), previewBody = $("previewBody"), parseErr = $("parseErr");
   var genErr = $("genErr"), qrArea = $("qrArea"), qrBox = $("qrcode"), payloadInput = $("payload");
+  var qrInfo = $("qrInfo"), qrOverlay = $("qrOverlay"), qrOverlayInner = $("qrOverlayInner");
 
   var parsed = [];   // 有效词条 [{en, zh}]
 
@@ -2493,6 +2511,7 @@ var qrcode = function() {
 
   // 解析：与 APP 端 importText 规则一致
   // 兼容【】包裹、& / 换行分隔、英文: 与中文：冒号、首尾空白裁剪
+  // 中文可省略：整行只有英文（无冒号）或冒号后为空，都按「有英文、无中文」收下
   // 判重口径与 APP 一致：只在本批文本内按英文去重（忽略大小写），不与已有词库比对
   function parseLibrary(text){
     var body = text.trim().replace(/^\uFEFF/, "").replace(/【/g, "").replace(/】/g, "");
@@ -2505,10 +2524,11 @@ var qrcode = function() {
       if(i1 >= 0 && i2 >= 0) colon = Math.min(i1, i2);
       else if(i1 >= 0) colon = i1;
       else if(i2 >= 0) colon = i2;
-      if(colon <= 0 || colon === seg.length - 1){ invalid++; return; }
-      var en = seg.substring(0, colon).trim();
-      var zh = seg.substring(colon + 1).trim();
-      if(!en || !zh){ invalid++; return; }
+      if(colon === 0){ invalid++; return; }   // 冒号在最前：没有英文，无法成词
+      var en, zh;
+      if(colon < 0){ en = seg; zh = ""; }     // 整行只有英文
+      else { en = seg.substring(0, colon).trim(); zh = seg.substring(colon + 1).trim(); }
+      if(!en){ invalid++; return; }
       var key = en.toLowerCase();
       if(seen[key]){ duplicate++; return; } // 仅本批内去重（忽略大小写），以首条为准；跨批次同词允许入库
       seen[key] = true;
@@ -2532,14 +2552,14 @@ var qrcode = function() {
     $("sBad").textContent = r.invalid;
     stat.style.display = "flex";
     if(parsed.length === 0){
-      showErr(parseErr, "没有解析出有效词条，请检查格式是否为「英文:中文」");
+      showErr(parseErr, "没有解析出有效词条，请检查格式是否为「英文:中文」，或每行一个英文");
       return;
     }
     previewBody.innerHTML = "";
     parsed.forEach(function(p){
       var tr = document.createElement("tr");
       var td1 = document.createElement("td"); td1.textContent = p.en;
-      var td2 = document.createElement("td"); td2.textContent = p.zh;
+      var td2 = document.createElement("td"); td2.textContent = p.zh || "—";
       tr.appendChild(td1); tr.appendChild(td2); previewBody.appendChild(tr);
     });
     previewTable.style.display = "table";
@@ -2574,8 +2594,10 @@ var qrcode = function() {
     clearErr(genErr);
     if(parsed.length === 0){ showErr(genErr, "请先解析出有效词条"); return; }
 
-    // 紧凑格式：每行「英文<TAB>中文」，字段内特殊字符转义
+    // 紧凑格式：每行「英文<TAB>中文」，字段内特殊字符转义；
+    // 没有中文的词条只写英文，不补 TAB（APP 端两种写法都认，少一个 TAB 也更省容量）
     var lines = parsed.map(function(p){
+      if(!p.zh) return escapeField(p.en);
       return escapeField(p.en) + "\t" + escapeField(p.zh);
     });
     var compact = lines.join("\n");
@@ -2602,7 +2624,24 @@ var qrcode = function() {
       var qr = qrcode(0, "L");
       qr.addData(payload, "Byte");
       qr.make();
-      qrBox.innerHTML = qr.createSvgTag({cellSize: 6, margin: 2, scalable: true});
+      // 静区（margin）必须留满 4 个模块。注意：qrcode-generator 的 margin 单位是**像素**，
+      // 不是模块数——写成 2 实际只有 0.33 个模块的留白，等于没有静区，
+      // 相机锁不住定位图案，密集码识别率因此低到两三成（本次修复的根因）。
+      // cellSize=6 时，4 个模块 = 24px。
+      qrBox.innerHTML = qr.createSvgTag({cellSize: 6, margin: 24, scalable: true});
+
+      // 屏幕显示尺寸按"每个模块 4 个 CSS 像素"给，码越密画得越大（上限 700px）；
+      // 手机上扫屏幕时，码的物理尺寸直接决定相机能采到多少点。
+      var mod = qr.getModuleCount();
+      var side = Math.max(340, Math.min(700, (mod + 8) * 4));
+      var svg = qrBox.querySelector("svg");
+      if (svg) svg.style.width = side + "px";
+
+      qrInfo.innerHTML = "共 " + parsed.length + " 条词条 · 二维码 " + mod + "×" + mod + " 模块" +
+        (mod >= 80
+          ? "，<b>码比较密：点二维码全屏显示后再扫，识别率会高很多</b>"
+          : "（点二维码可全屏显示）");
+
       payloadInput.value = payload;
       qrArea.classList.remove("hidden");
     }catch(e){
@@ -2618,6 +2657,27 @@ var qrcode = function() {
       $("btnCopy").textContent = "已复制";
       setTimeout(function(){ $("btnCopy").textContent = "复制编码内容"; }, 1500);
     }catch(e){}
+  });
+
+  // 点二维码全屏显示：把码放大到铺满屏幕，手机更容易对焦和采样
+  function closeOverlay(){
+    qrOverlay.classList.add("hidden");
+    qrOverlayInner.innerHTML = "";
+  }
+  qrBox.addEventListener("click", function(){
+    var svg = qrBox.querySelector("svg");
+    if(!svg) return;
+    var cloned = svg.cloneNode(true);
+    cloned.removeAttribute("style");          // 去掉页面里限宽的内联样式，交给全屏容器撑满
+    cloned.setAttribute("width", "100%");
+    cloned.setAttribute("height", "100%");
+    qrOverlayInner.innerHTML = "";
+    qrOverlayInner.appendChild(cloned);
+    qrOverlay.classList.remove("hidden");
+  });
+  qrOverlay.addEventListener("click", closeOverlay);
+  document.addEventListener("keydown", function(e){
+    if(e.key === "Escape" && !qrOverlay.classList.contains("hidden")) closeOverlay();
   });
 
   updateCounter();
