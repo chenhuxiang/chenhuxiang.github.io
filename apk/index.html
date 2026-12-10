@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>背单词 LexiGo · 下载</title>
+<meta name="description" content="小学生背单词 APP「背单词」Android 安装包下载。单机离线、无账号、无广告，数据只存在手机本地。">
+<style>
+  :root{
+    --primary:#4A90E2; --primary-dark:#2E6DB4; --bg:#F5F9FF; --card:#FFFFFF;
+    --text:#1A2B3C; --sub:#6B7C8D; --border:#E3EAF2; --ok:#34A853; --warn:#EA4335;
+    --icon-bg:#EDE9FE; --icon-fg:#A98CF0;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;background:var(--bg);color:var(--text);
+    font-family:"PingFang SC","Microsoft YaHei",-apple-system,"Segoe UI",sans-serif;
+    line-height:1.65;font-size:16px}
+  .wrap{max-width:720px;margin:0 auto;padding:28px 18px 56px}
+
+  /* 顶部 */
+  .hero{display:flex;gap:16px;align-items:center;margin-bottom:22px}
+  .appicon{flex:0 0 auto;width:66px;height:66px;border-radius:18px;background:var(--icon-bg);
+    display:flex;align-items:center;justify-content:center;
+    box-shadow:0 4px 14px rgba(169,140,240,.22)}
+  .appicon svg{width:52px;height:52px}
+  .hero h1{margin:0;font-size:23px;line-height:1.25;letter-spacing:.2px}
+  .hero h1 small{display:block;font-size:13px;font-weight:400;color:var(--sub);
+    letter-spacing:1.4px;margin-top:3px;text-transform:uppercase}
+  .lead{margin:0 0 20px;font-size:15px;color:#415061}
+
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:22px}
+  .chip{background:#EAF3FF;color:var(--primary-dark);border-radius:20px;
+    padding:3px 12px;font-size:13px;font-weight:500}
+  .chip.ok{background:#E9F7EF;color:#1E7A3C}
+
+  /* 卡片 */
+  .card{background:var(--card);border:1px solid var(--border);border-radius:16px;
+    padding:20px;margin-bottom:16px;box-shadow:0 2px 10px rgba(74,144,226,.05)}
+  .card h2{font-size:16px;margin:0 0 12px;display:flex;align-items:center;gap:8px}
+  .card h2 .n{flex:0 0 auto;width:22px;height:22px;border-radius:50%;background:#EAF3FF;
+    color:var(--primary-dark);font-size:12.5px;font-weight:700;display:flex;
+    align-items:center;justify-content:center}
+
+  /* 下载按钮 */
+  .btn-dl{display:flex;align-items:center;justify-content:center;gap:10px;
+    background:linear-gradient(180deg,#5AA0EC,#3C82D8);color:#fff;text-decoration:none;
+    font-size:17px;font-weight:600;padding:16px 20px;border-radius:14px;
+    box-shadow:0 6px 18px rgba(74,144,226,.30);transition:.15s}
+  .btn-dl:hover{transform:translateY(-1px);box-shadow:0 8px 22px rgba(74,144,226,.38)}
+  .btn-dl:active{transform:translateY(0)}
+  .btn-dl svg{width:21px;height:21px;stroke:#fff;fill:none;stroke-width:2;
+    stroke-linecap:round;stroke-linejoin:round}
+  .dl-note{margin:12px 0 0;font-size:13.5px;color:var(--sub);text-align:center}
+
+  details{margin-top:14px;border-top:1px dashed var(--border);padding-top:12px}
+  summary{font-size:13.5px;color:var(--sub);cursor:pointer;outline:none}
+  .hash{margin-top:10px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;
+    font-size:11.5px;color:#415061;word-break:break-all;background:#F7FAFE;
+    border:1px solid var(--border);border-radius:8px;padding:9px 10px;line-height:1.5}
+  .mini-btn{border:1px solid var(--border);background:#fff;color:var(--primary-dark);
+    font-size:12.5px;padding:5px 11px;border-radius:8px;cursor:pointer;margin-top:9px;
+    font-family:inherit}
+  .mini-btn:hover{border-color:var(--primary);background:#F4F9FF}
+
+  /* 步骤 */
+  ol.steps{margin:0;padding:0;list-style:none;counter-reset:s}
+  ol.steps li{position:relative;padding-left:34px;margin-bottom:14px;font-size:14.5px}
+  ol.steps li:last-child{margin-bottom:0}
+  ol.steps li::before{counter-increment:s;content:counter(s);
+    position:absolute;left:0;top:1px;width:23px;height:23px;border-radius:50%;
+    background:var(--primary);color:#fff;font-size:12.5px;font-weight:700;
+    display:flex;align-items:center;justify-content:center}
+  ol.steps b{font-weight:600}
+
+  /* 警示 */
+  .warn{background:#FFF6F5;border-color:#FBD9D5}
+  .warn h2{color:#B3261E}
+  .warn ul{margin:0;padding-left:18px}
+  .warn li{margin-bottom:8px;font-size:14.5px}
+  .warn li:last-child{margin-bottom:0}
+  .warn strong{color:#B3261E}
+
+  /* 功能 */
+  .feats{display:grid;grid-template-columns:1fr;gap:12px}
+  @media(min-width:560px){.feats{grid-template-columns:1fr 1fr}}
+  .feat{background:#FAFCFF;border:1px solid var(--border);border-radius:12px;padding:13px 14px}
+  .feat h3{margin:0 0 3px;font-size:14.5px;font-weight:600;color:var(--primary-dark)}
+  .feat p{margin:0;font-size:13.5px;color:var(--sub);line-height:1.55}
+
+  /* 分享 */
+  .share-url{display:flex;gap:8px;flex-wrap:wrap;align-items:stretch}
+  .share-url input{flex:1 1 220px;min-width:0;border:1px solid var(--border);border-radius:10px;
+    padding:11px 12px;font-size:13px;font-family:ui-monospace,Consolas,monospace;
+    color:var(--text);background:#FAFCFF}
+  .share-url button{border:none;background:var(--primary);color:#fff;font-size:14px;
+    padding:0 16px;border-radius:10px;cursor:pointer;font-family:inherit;font-weight:500}
+  .share-url button:hover{background:var(--primary-dark)}
+  .qrbox{display:flex;gap:16px;align-items:center;margin-top:16px;flex-wrap:wrap}
+  .qrbox img{width:150px;height:150px;border:1px solid var(--border);border-radius:10px;
+    background:#fff;padding:6px}
+  .qrbox p{margin:0;font-size:13px;color:var(--sub);flex:1 1 180px}
+
+  /* 说明 */
+  .plain{margin:0;padding-left:18px;font-size:14px;color:#415061}
+  .plain code{font-family:ui-monospace,Consolas,monospace;font-size:12.5px;
+    background:#EFF5FD;color:#2E6DB4;border-radius:5px;padding:1px 5px}
+  .plain li{margin-bottom:7px}
+  .plain li:last-child{margin-bottom:0}
+  .muted{font-size:13px;color:var(--sub);margin:12px 0 0}
+
+  footer{margin-top:30px;font-size:13px;color:var(--sub);text-align:center;line-height:1.9}
+  footer a{color:var(--primary-dark);text-decoration:none}
+  footer a:hover{text-decoration:underline}
+  .toast{position:fixed;left:50%;bottom:34px;transform:translate(-50%,20px);
+    background:rgba(26,43,60,.92);color:#fff;font-size:13.5px;padding:9px 18px;
+    border-radius:20px;opacity:0;pointer-events:none;transition:.22s}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="hero">
+    <div class="appicon">
+      <svg viewBox="0 0 108 108" aria-hidden="true">
+        <path fill="#A98CF0" d="M30,36 C36,33 46,34 52,38 L52,76 C46,72 36,71 30,74 Z"/>
+        <path fill="#A98CF0" d="M78,36 C72,33 62,34 56,38 L56,76 C62,72 72,71 78,74 Z"/>
+      </svg>
+    </div>
+    <h1>背单词<small>LexiGo</small></h1>
+  </div>
+
+  <p class="lead">给小学生用的背单词工具：每天 15 个词（5 个新词 + 两批复习），翻卡看释义、点喇叭听发音，点错的词自动进错词本。单机离线，无账号、无广告、不上传任何数据。</p>
+
+  <div class="chips">
+    <span class="chip">版本 v1.5</span>
+    <span class="chip">6.2 MB</span>
+    <span class="chip">Android 8.0 及以上</span>
+    <span class="chip ok">离线可用</span>
+  </div>
+
+  <div class="card">
+    <a class="btn-dl" href="LexiGo_v1.5.apk" download>
+      <svg viewBox="0 0 24 24"><path d="M12 3v12"/><path d="M7 11l5 5 5-5"/><path d="M4 20h16"/></svg>
+      下载安装包（v1.5）
+    </a>
+    <p class="dl-note">固定签名打包，已装过旧版可直接覆盖升级，不需要卸载。</p>
+    <details>
+      <summary>校验信息</summary>
+      <div class="hash">文件：LexiGo_v1.5.apk · 6,480,557 字节<br>
+SHA-256：c163f90341f11c5e04d7049765e61101f71c96e1b8fd9d55fc852298d0b1c2da</div>
+      <button class="mini-btn" data-copy="c163f90341f11c5e04d7049765e61101f71c96e1b8fd9d55fc852298d0b1c2da">复制 SHA-256</button>
+    </details>
+  </div>
+
+  <div class="card">
+    <h2><span class="n">1</span>安装（三步）</h2>
+    <ol class="steps">
+      <li>点上面的按钮下载。浏览器若提示「此类文件可能损害您的设备」，选<b>「仍要下载 / 继续」</b>——这是所有非商店应用都会出现的提示。</li>
+      <li>在通知栏或文件管理器里点开下载好的 APK。系统问「是否允许安装未知应用」时，<b>允许本次</b>即可，装完可以在设置里再关掉。</li>
+      <li>装好直接打开。第一次进去没有词表，看下面「第一次打开是空的怎么办」。</li>
+    </ol>
+  </div>
+
+  <div class="card warn">
+    <h2><span class="n">!</span>升级前请看一眼</h2>
+    <ul>
+      <li><strong>覆盖安装，千万不要先卸载。</strong>卸载会把词库、学习进度和错词本一起清掉，且无法恢复。</li>
+      <li>从 v1.4 及更早版本升上来，进度和错词本都会保留，不用重新导入词库。</li>
+      <li>换手机前，先在「更多 → 数据备份」里导出，再在新机「恢复」；这是唯一能把数据带走的方式。</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2><span class="n">2</span>它都能做什么</h2>
+    <div class="feats">
+      <div class="feat">
+        <h3>5 + 10 学习法</h3>
+        <p>每组 15 个词：5 个新词 + 上一组、上上组各 5 个。不按日期自动推进，学完手动进下一组，当天不学也不会变。</p>
+      </div>
+      <div class="feat">
+        <h3>翻卡 + 发音</h3>
+        <p>卡片正反面翻转，点喇叭用手机自带语音朗读；「认识 / 不认识」常驻在卡片下方，点一下即打勾，可改判。</p>
+      </div>
+      <div class="feat">
+        <h3>听写</h3>
+        <p>只读不显示答案。遍数、遍间停顿、词间停顿、顺序或随机都能调；对答案时把写错的词一键收进错词本。</p>
+      </div>
+      <div class="feat">
+        <h3>跟读</h3>
+        <p>英文 2 遍 + 中文 1 遍，可调遍数与停顿，页面上显示单词让孩子看着出声读。练习模式不写学习数据。</p>
+      </div>
+      <div class="feat">
+        <h3>错词本</h3>
+        <p>标「不认识」的词自动收集。可以单个复习、勾选一批听写或移除，也可以直接标为认识。</p>
+      </div>
+      <div class="feat">
+        <h3>多词库、多单元</h3>
+        <p>每个词库的进度、取词位置各自独立；用「## 单元名」分单元，可整段拖动排序。文本粘贴、文件、离线扫码都能导入。</p>
+      </div>
+      <div class="feat">
+        <h3>朗读可换、语速可调</h3>
+        <p>列出手机里所有 TTS 引擎，点一行即切换并试听；语速 0.7×～1.2×，学习、听写、跟读共用一个值。</p>
+      </div>
+      <div class="feat">
+        <h3>数据统计</h3>
+        <p>词库数、单词合计、单元合计，每个词库的词数 / 单元数 / 错词数 / 学到第几组，以及累计标记次数。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2><span class="n">3</span>第一次打开是空的怎么办</h2>
+    <p style="margin:0 0 10px;font-size:14.5px">新装好只有一个空的「默认词库」，没有任何词。两条路，都很快：</p>
+    <ul class="plain">
+      <li><b>自己建：</b>词库页「＋」新建词库 → 把词表粘进去。格式就一行一对 <code>apple:苹果</code>，多条之间用 <code>&amp;</code> 或换行分隔，中文留空也行；写 <code>## 第一单元</code> 就是一个小标题。</li>
+      <li><b>别人给：</b>让有词库的人在「数据 → 导出」拿到词表，用 <a href="../qr/" style="color:#2E6DB4">词库二维码生成器</a> 变成二维码，你打开 APP 扫码就能导进来（纯离线，不用翻墙）。</li>
+    </ul>
+    <p class="muted">如果对方词多一张码装不下（超过约 200 词），改用导出的文本文件发过来，走「导入 → 文件」更稳。</p>
+  </div>
+
+  <div class="card">
+    <h2><span class="n">4</span>分享给别的家长</h2>
+    <div class="share-url">
+      <input id="pageUrl" type="text" readonly value="https://chenhuxiang.github.io/apk/">
+      <button data-copy="https://chenhuxiang.github.io/apk/" data-toast="链接已复制，可以直接发微信">复制链接</button>
+    </div>
+    <div class="qrbox">
+      <img src="qr-page.svg" alt="本页二维码" width="150" height="150">
+      <p>面对面的时候，让对方用手机扫这个码，直接就到本页。<br>
+      微信里打开 github.io 偶尔会提示「非官方网页」，点右上角「···」→「在浏览器打开」即可；实在不行就把安装包文件直接发过去。</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2><span class="n">5</span>关于这个 App</h2>
+    <ul class="plain">
+      <li>不联网、无账号、无广告、无第三方统计 SDK，不给任何服务器发数据。</li>
+      <li>词库、学习进度、错词本全部只存在这台手机上；卸载即消失，所以升级请覆盖安装、换机请先备份。</li>
+      <li>家庭自用的小工具，不面向应用商店，也不做任何付费功能。用着不合适，删掉就好。</li>
+      <li>只托管当前版本 v1.5；旧版本不再提供下载，避免有人装到更早的包。</li>
+    </ul>
+  </div>
+
+  <footer>
+    页面由 GitHub Pages 托管 · 不收集任何数据<br>
+    <a href="../">← 返回工具目录</a>
+  </footer>
+</div>
+
+<div class="toast" id="toast">已复制</div>
+
+<script>
+(function () {
+  var toast = document.getElementById('toast');
+  var timer = null;
+  function showToast(msg) {
+    toast.textContent = msg || '已复制';
+    toast.classList.add('show');
+    clearTimeout(timer);
+    timer = setTimeout(function () { toast.classList.remove('show'); }, 1600);
+  }
+  function fallbackCopy(text) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    document.body.removeChild(ta);
+    return ok;
+  }
+  document.addEventListener('click', function (e) {
+    var btn = e.target.closest('[data-copy]');
+    if (!btn) return;
+    var text = btn.getAttribute('data-copy');
+    var msg = btn.getAttribute('data-toast') || '已复制';
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () {
+        showToast(msg);
+      }).catch(function () {
+        showToast(fallbackCopy(text) ? msg : '复制失败，请长按手动复制');
+      });
+    } else {
+      showToast(fallbackCopy(text) ? msg : '复制失败，请长按手动复制');
+    }
+  });
+})();
+</script>
+</body>
+</html>
