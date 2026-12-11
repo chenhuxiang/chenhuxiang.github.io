@@ -76,7 +76,7 @@
 
   <div class="card">
     <h2><span class="step">1</span>粘贴词库</h2>
-    <textarea id="input" placeholder="apple:苹果&good morning:早上好&book:书"></textarea>
+    <textarea id="input" placeholder="apple:苹果:/ˈæpl/&good morning:早上好&book:书"></textarea>
     <div class="counter" id="counter">当前 0 / 2000 字符</div>
     <div class="row">
       <button class="btn-ghost" id="btnExample">填入示例</button>
@@ -94,11 +94,12 @@
     </div>
     <div class="stat" id="stat" style="display:none">
       <span>有效 <b class="add" id="sAdd">0</b> 条</span>
+      <span>带音标 <b class="add" id="sPh">0</b> 条</span>
       <span>本批重复 <b class="dup" id="sDup">0</b> 条</span>
       <span>格式错误 <b class="bad" id="sBad">0</b> 条</span>
     </div>
     <table id="previewTable" style="display:none">
-      <thead><tr><th style="width:45%">英文</th><th>中文</th></tr></thead>
+      <thead><tr><th style="width:38%">英文</th><th style="width:34%">中文</th><th style="width:28%">音标（可选）</th></tr></thead>
       <tbody id="previewBody"></tbody>
     </table>
     <div class="msg err" id="parseErr"></div>
@@ -133,10 +134,12 @@
     <div class="tips">
       <ol>
         <li>在上方粘贴词库，格式为 <code>英文:中文&amp;英文:中文</code>，每个词条一行或用 <code>&amp;</code> 分隔。</li>
-        <li>只背单词、不需要释义时，<b>中文可以省略</b>——直接一行一个英文（如 <code>apple</code>）即可。</li>
+        <li>只有<b>英文是必填</b>的：中文可以省略——直接一行一个英文（如 <code>apple</code>）即可。</li>
+        <li><b>音标是可选第三列</b>：写成 <code>apple:苹果:/ˈæpl/</code>。只认前两个冒号，音标里再有冒号（<code>/i:/</code>）不影响；没有音标就写两列，APP 里会自动查内置音标表。</li>
         <li>点击「解析词库」，核对有效条数、本批重复数、错误数。</li>
         <li>点击「生成二维码」，用 APP 扫码导入，确认后入库。<b>码比较密时（词条多）点一下二维码全屏显示再扫，识别率会高很多</b>。</li>
         <li>单次最多 2000 字符；词库较大时分多次生成、多次扫码导入。注意：APP 只在本批内判重，不与已有词库比对，跨批次导入同一单词会各自保留（不同单元释义不同属正常情况）。</li>
+        <li><b>带音标时单张码能装的词会变少</b>（每条多十几个字符，同样 2000 字符上限下大约从 190 词降到 110~130 词，释义越长越少）。不是必须加音标——不加，APP 也会用内置音标表自动补；音标首尾的斜杠编码时会自动去掉，不用手工删。</li>
       </ol>
     </div>
     <div class="privacy" style="margin-top:14px">
@@ -2481,7 +2484,7 @@ var qrcode = function() {
   });
 
   $("btnExample").addEventListener("click", function(){
-    input.value = "apple:苹果&good morning:早上好&book:书&school:学校&teacher:老师";
+    input.value = "apple:苹果:/ˈæpl/&good morning:早上好&book:书:/bʊk/&school:学校&teacher:老师";
     updateCounter(); clearErr(inputErr); resetParse();
   });
   $("btnClear").addEventListener("click", function(){
@@ -2512,27 +2515,35 @@ var qrcode = function() {
   // 解析：与 APP 端 importText 规则一致
   // 兼容【】包裹、& / 换行分隔、英文: 与中文：冒号、首尾空白裁剪
   // 中文可省略：整行只有英文（无冒号）或冒号后为空，都按「有英文、无中文」收下
+  // 音标可选（第三列）：英文:中文:音标；只认**前两个**冒号，音标里再出现冒号（如 /i:/）不影响
   // 判重口径与 APP 一致：只在本批文本内按英文去重（忽略大小写），不与已有词库比对
   function parseLibrary(text){
     var body = text.trim().replace(/^\uFEFF/, "").replace(/【/g, "").replace(/】/g, "");
     var segments = body.split(/[&\n\r]/).map(function(s){ return s.trim(); }).filter(function(s){ return s.length>0; });
     var out = [], invalid = 0, duplicate = 0, seen = Object.create(null);
     segments.forEach(function(seg){
-      // 兼容英文冒号与中文冒号，取第一个出现的
-      var i1 = seg.indexOf(":"), i2 = seg.indexOf("：");
-      var colon = -1;
-      if(i1 >= 0 && i2 >= 0) colon = Math.min(i1, i2);
-      else if(i1 >= 0) colon = i1;
-      else if(i2 >= 0) colon = i2;
-      if(colon === 0){ invalid++; return; }   // 冒号在最前：没有英文，无法成词
-      var en, zh;
-      if(colon < 0){ en = seg; zh = ""; }     // 整行只有英文
-      else { en = seg.substring(0, colon).trim(); zh = seg.substring(colon + 1).trim(); }
+      // 兼容英文冒号与中文冒号：先整体换成半角，再取第 1、第 2 个冒号
+      var norm = seg.replace(/：/g, ":");
+      var c1 = norm.indexOf(":");
+      if(c1 === 0){ invalid++; return; }   // 冒号在最前：没有英文，无法成词
+      var en, zh, ph;
+      if(c1 < 0){ en = norm; zh = ""; ph = ""; }   // 整行只有英文
+      else {
+        en = norm.substring(0, c1).trim();
+        var c2 = norm.indexOf(":", c1 + 1);
+        if(c2 < 0){
+          var tail = norm.substring(c1 + 1).trim();
+          // 两列但第二段长成 /…/ 且没有汉字 → 用户想表达「只要音标、不要中文」
+          if(/^\/[^/]*\/$/.test(tail) && !/[\u4e00-\u9fa5]/.test(tail)){ zh = ""; ph = tail; }
+          else { zh = tail; ph = ""; }
+        }
+        else { zh = norm.substring(c1 + 1, c2).trim(); ph = norm.substring(c2 + 1).trim(); }  // 三列
+      }
       if(!en){ invalid++; return; }
       var key = en.toLowerCase();
       if(seen[key]){ duplicate++; return; } // 仅本批内去重（忽略大小写），以首条为准；跨批次同词允许入库
       seen[key] = true;
-      out.push({en:en, zh:zh});
+      out.push({en:en, zh:zh, ph:ph});
     });
     return {list: out, invalid: invalid, duplicate: duplicate};
   }
@@ -2548,11 +2559,12 @@ var qrcode = function() {
     var r = parseLibrary(text);
     parsed = r.list;
     $("sAdd").textContent = r.list.length;
+    $("sPh").textContent = r.list.filter(function(p){ return !!p.ph; }).length;
     $("sDup").textContent = r.duplicate;
     $("sBad").textContent = r.invalid;
     stat.style.display = "flex";
     if(parsed.length === 0){
-      showErr(parseErr, "没有解析出有效词条，请检查格式是否为「英文:中文」，或每行一个英文");
+      showErr(parseErr, "没有解析出有效词条，请检查格式是否为「英文:中文」或「英文:中文:/音标/」，或每行一个英文");
       return;
     }
     previewBody.innerHTML = "";
@@ -2560,7 +2572,8 @@ var qrcode = function() {
       var tr = document.createElement("tr");
       var td1 = document.createElement("td"); td1.textContent = p.en;
       var td2 = document.createElement("td"); td2.textContent = p.zh || "—";
-      tr.appendChild(td1); tr.appendChild(td2); previewBody.appendChild(tr);
+      var td3 = document.createElement("td"); td3.textContent = p.ph || "—";
+      tr.appendChild(td1); tr.appendChild(td2); tr.appendChild(td3); previewBody.appendChild(tr);
     });
     previewTable.style.display = "table";
     btnGen.disabled = false;
@@ -2594,11 +2607,17 @@ var qrcode = function() {
     clearErr(genErr);
     if(parsed.length === 0){ showErr(genErr, "请先解析出有效词条"); return; }
 
-    // 紧凑格式：每行「英文<TAB>中文」，字段内特殊字符转义；
-    // 没有中文的词条只写英文，不补 TAB（APP 端两种写法都认，少一个 TAB 也更省容量）
+    // 紧凑格式：每行「英文<TAB>中文<TAB>音标」，字段内特殊字符转义；
+    // 只有英文必填：中文、音标都没有就只写英文（不补 TAB，省容量）；
+    // 有音标但没中文时写成「英文<TAB><TAB>音标」，APP 端按前两个 TAB 切成三段。
+    // 音标首尾的斜杠在编码时去掉（与内置表的存法一致，APP 显示时统一补回），
+    // 每条省 2 个字符，2000 字符上限下能多装十几个词。
+    var stripSlash = function(s){ return (s || "").replace(/^\/+/, "").replace(/\/+$/, ""); };
     var lines = parsed.map(function(p){
-      if(!p.zh) return escapeField(p.en);
-      return escapeField(p.en) + "\t" + escapeField(p.zh);
+      var en = escapeField(p.en);
+      var ph = stripSlash(p.ph);
+      if(!ph){ return p.zh ? en + "\t" + escapeField(p.zh) : en; }
+      return en + "\t" + (p.zh ? escapeField(p.zh) : "") + "\t" + escapeField(ph);
     });
     var compact = lines.join("\n");
 
